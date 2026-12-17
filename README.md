@@ -35,6 +35,8 @@
 | В курсе (OpenCode) | Здесь (Claude Code) |
 | --- | --- |
 | `.github/workflows/opencode.yml` | `.github/workflows/claude.yml` |
+| `.github/workflows/opencode-triage.yml` | `.github/workflows/claude-triage.yml` |
+| `.github/workflows/claude-triage.yml` | Новое issue владельца репозитория без метки готового тикета | `sonnet` (Claude Sonnet) | Предварительно разбирает обращение по скиллу triage: сверяет с приложением и открытыми задачами, ставит метки, задаёт вопросы. Код не меняет | Комментарий агента в issue, прогон `claude-triage` на вкладке Actions |
 | `npm install --global @opencode/cli@2.5.1` | `npm install --global @anthropic-ai/claude-code@2.1.351` |
 | `opencode run --standalone --auto --archived` | `claude --print --permission-mode acceptEdits --allowedTools …` |
 | секрет `OPENCODE_API_KEY` | секрет `CLAUDE_CODE_OAUTH_TOKEN` |
@@ -57,7 +59,9 @@
 - Скиллы набора mattpocock/skills агент берёт из `.claude/skills/`, настройки трекера из `docs/agents/`, правила проекта из `AGENTS.md`.
 - Права задания: `contents: read`, `issues: write`, `pull-requests: write`. Комментарии и issue идут через `GITHUB_TOKEN`, ветки и PR через `AGENT_GITHUB_TOKEN`.
 - Файловые инструменты агента правят только файлы репозитория. Оболочку это не ограничивает, поэтому изоляцией от файловой системы раннера такой режим не служит. Вопросы и выход в интернет агенту запрещены.
-- Задание ограничено 20 минутами. На одно issue или PR одновременно работает один запуск.
+- Задание по команде ограничено 20 минутами, автотриаж 10 минутами. На одно issue или PR одновременно работает один запуск.
+- Автотриаж пропускает тикеты с метками `ready-for-agent`, `ready-for-human` и `wayfinder:map`: их готовят скиллы. Спецификации и тикеты агент публикует через `GITHUB_TOKEN`, такие issue воркфлоу не запускают.
+- Путь доработки: обращение → разбор → `to-spec` → `to-tickets` → согласование человеком в исходном обращении → `implement-spec`. Пример: обращение [#3](https://github.com/Durotan312/ai-for-developers-project-387/issues/3), спецификация [#4](https://github.com/Durotan312/ai-for-developers-project-387/issues/4), тикеты #5–#7.
 
 Секреты в **Settings → Secrets and variables → Actions**:
 

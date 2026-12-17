@@ -12,7 +12,7 @@
 - `Dockerfile` — один образ: сборка бекенда и фронтенда, запуск одним контейнером на порту из `PORT`.
 - `render.yaml` и `.mcp.json` — деплой на Render и подключение его MCP-сервера. Ключ берётся из переменной окружения `RENDER_API_KEY`, в репозиторий секреты не попадают.
 - Корень — npm workspaces, версии инструментов и задачи в `mise.toml`.
-- `.github/workflows/claude.yml` — агент Claude Code в GitHub Actions, отвечает на команды `/oc` и `/claude`. Описание в разделе «Агенты в GitHub» файла `README.md`.
+- `.github/workflows/claude.yml` — агент Claude Code в GitHub Actions, отвечает на команды `/oc` и `/claude`. `.github/workflows/claude-triage.yml` — автотриаж новых обращений. Описание в разделе «Агенты в GitHub» файла `README.md`.
 
 ## Команды
 

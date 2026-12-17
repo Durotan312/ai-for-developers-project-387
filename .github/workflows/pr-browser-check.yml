@@ -1,0 +1,71 @@
+name: pr-browser-check
+
+# Независимая браузерная проверка работающей версии pull request. Приложение
+# собирается и запускается из точного head SHA, сценарии проходит Playwright
+# с настоящим сервером. Секрет модели здесь не используется. Артефакт хранит
+# результат, SHA и трассировку Playwright.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-browser-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      # Без ref checkout взял бы временный merge-коммит, а не версию автора.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v4
+
+      - name: Record the checked commit
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p evidence
+          actual=$(git rev-parse HEAD)
+          echo "$actual" > evidence/sha.txt
+          echo "Проверяется коммит $actual" >> "$GITHUB_STEP_SUMMARY"
+          test "$actual" = "$EXPECTED_SHA"
+
+      - name: Install dependencies
+        run: mise run install
+
+      - name: Run browser scenarios with a trace
+        id: e2e
+        env:
+          E2E_TRACE: 'on'
+        run: |
+          set +e
+          mise run test:e2e 2>&1 | tee evidence/playwright.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -eq 0 ]; then result=passed; else result=failed; fi
+          {
+            echo "sha: $(cat evidence/sha.txt)"
+            echo "result: $result"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > evidence/result.txt
+          cat evidence/result.txt >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-check-${{ github.event.pull_request.head.sha }}
+          path: |
+            evidence/
+            e2e/test-results/
+          retention-days: 30

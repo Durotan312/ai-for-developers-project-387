@@ -12,6 +12,7 @@
 - `Dockerfile` — один образ: сборка бекенда и фронтенда, запуск одним контейнером на порту из `PORT`.
 - `render.yaml` и `.mcp.json` — деплой на Render и подключение его MCP-сервера. Ключ берётся из переменной окружения `RENDER_API_KEY`, в репозиторий секреты не попадают.
 - Корень — npm workspaces, версии инструментов и задачи в `mise.toml`.
+- `.github/workflows/opencode.yml` и `opencode.json` — агент OpenCode в GitHub Actions, отвечает на команды `/oc` и `/opencode`. Описание в разделе «Агенты в GitHub» файла `README.md`.
 
 ## Команды
 
@@ -37,7 +38,7 @@
 - `api/openapi/` и `frontend/src/api/generated/` генерируются. Руками их не править.
 - Интерфейс обращается к API только через сгенерированный SDK, без своих вызовов `fetch`.
 - Сервер пишется по контракту вручную. API-тесты сверяют ответы со схемами OpenAPI через `backend/test/contract.ts`.
-- Не менять `.github/workflows/hexlet-check.yml`: это проверка Хекслета.
+- Не менять `.github/workflows/hexlet-check.yml`: это проверка Хекслета. Остальные воркфлоу меняет человек, агент в Actions их не правит.
 - Все пути API начинаются с `/api`.
 - Правила записи проверяет сервер. Интерфейс только показывает результат.
 - Текущее время в сервер приходит параметром `now`, тесты не зависят от системных часов.
@@ -45,7 +46,7 @@
 
 ## Agent skills
 
-Скиллы набора mattpocock/skills лежат в `.claude/skills/`.
+Скиллы набора mattpocock/skills лежат в `.claude/skills/`. В GitHub Actions они ставятся на раннер в `~/.agents/skills`.
 
 ### Issue tracker
 

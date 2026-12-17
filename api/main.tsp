@@ -54,6 +54,9 @@ model Booking {
   @format("email")
   guestEmail: string;
 
+  @doc("Тема разговора: что гость хочет обсудить. Отсутствует, если гость её не указал.")
+  topic?: string;
+
   createdAt: utcDateTime;
 }
 
@@ -70,6 +73,10 @@ model CreateBookingRequest {
 
   @format("email")
   guestEmail: string;
+
+  @doc("Тема разговора, необязательная. Пробелы по краям обрезаются, пустой текст означает отсутствие темы.")
+  @maxLength(500)
+  topic?: string;
 }
 
 @doc("Машинный код ошибки.")

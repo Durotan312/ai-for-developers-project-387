@@ -56,7 +56,10 @@ export interface BookingInput {
   startAt: Date
   guestName: string
   guestEmail: string
+  topic?: string
 }
+
+export const TOPIC_MAX = 500
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
@@ -86,9 +89,23 @@ export function parseBookingInput(body: unknown): BookingInput {
     fields.guestEmail = 'Укажите корректный email.'
   }
 
+  let topic: string | undefined
+  if (input.topic !== undefined && input.topic !== null) {
+    if (typeof input.topic !== 'string') {
+      fields.topic = 'Тема разговора должна быть строкой.'
+    } else {
+      topic = input.topic.trim()
+      if (topic.length > TOPIC_MAX) {
+        fields.topic = `Тема разговора не длиннее ${TOPIC_MAX} символов.`
+      } else if (topic.length === 0) {
+        topic = undefined
+      }
+    }
+  }
+
   if (Object.keys(fields).length > 0) {
     throw validationError(fields)
   }
 
-  return { eventTypeId, startAt: startAt as Date, guestName, guestEmail }
+  return { eventTypeId, startAt: startAt as Date, guestName, guestEmail, ...(topic !== undefined && { topic }) }
 }

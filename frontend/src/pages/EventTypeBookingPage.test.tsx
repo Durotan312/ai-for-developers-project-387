@@ -139,6 +139,78 @@ describe('страница записи: выбор слота', () => {
       expect(screen.queryByRole('form', { name: 'Данные для записи' })).not.toBeInTheDocument()
     })
 
+    it('отправляет тему из нескольких строк и показывает её на подтверждении', async () => {
+      const user = userEvent.setup()
+      const chosen = slot('2026-12-17', '09:30', '10:00')
+      mockedApi.createBooking.mockResolvedValue(
+        ok({
+          id: '0b0f5c3e-8f0a-4e0e-9d55-2f7d1d1f3a10',
+          eventTypeId: 'intro',
+          eventTypeTitle: 'Знакомство',
+          ...chosen,
+          guestName: 'Айгерим',
+          guestEmail: 'guest@example.com',
+          topic: 'Обсудить найм\nи бюджет',
+          createdAt: '2026-12-17T02:00:00.000Z',
+        }),
+      )
+
+      const form = await chooseSlotAndFill(user)
+      await user.type(within(form).getByLabelText(/Тема разговора/), 'Обсудить найм{Enter}и бюджет')
+      await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
+
+      expect(mockedApi.createBooking).toHaveBeenCalledWith({
+        body: expect.objectContaining({ topic: 'Обсудить найм\nи бюджет' }),
+      })
+      const confirmation = await screen.findByRole('status')
+      expect(confirmation).toHaveTextContent('Тема разговора: Обсудить найм и бюджет')
+    })
+
+    it('без темы не отправляет её и ничего не показывает про тему на подтверждении', async () => {
+      const user = userEvent.setup()
+      const chosen = slot('2026-12-17', '09:30', '10:00')
+      mockedApi.createBooking.mockResolvedValue(
+        ok({
+          id: '0b0f5c3e-8f0a-4e0e-9d55-2f7d1d1f3a10',
+          eventTypeId: 'intro',
+          eventTypeTitle: 'Знакомство',
+          ...chosen,
+          guestName: 'Айгерим',
+          guestEmail: 'guest@example.com',
+          createdAt: '2026-12-17T02:00:00.000Z',
+        }),
+      )
+
+      const form = await chooseSlotAndFill(user)
+      await user.type(within(form).getByLabelText(/Тема разговора/), '   ')
+      await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
+
+      const confirmation = await screen.findByRole('status')
+      expect(mockedApi.createBooking.mock.calls[0]?.[0]?.body).not.toHaveProperty('topic', expect.any(String))
+      expect(confirmation).not.toHaveTextContent('Тема разговора')
+    })
+
+    it('показывает ошибку у поля темы и не теряет введённый текст', async () => {
+      const user = userEvent.setup()
+      mockedApi.createBooking.mockResolvedValue(
+        fail(
+          {
+            code: 'validation_error' as const,
+            message: 'Проверьте данные запроса.',
+            fields: { topic: 'Тема разговора не длиннее 500 символов.' },
+          },
+          400,
+        ),
+      )
+
+      const form = await chooseSlotAndFill(user)
+      await user.type(within(form).getByLabelText(/Тема разговора/), 'Длинная тема')
+      await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
+
+      expect(await within(form).findByText('Тема разговора не длиннее 500 символов.')).toBeInTheDocument()
+      expect(within(form).getByLabelText(/Тема разговора/)).toHaveValue('Длинная тема')
+    })
+
     it('при конфликте показывает сообщение и обновляет список слотов', async () => {
       const user = userEvent.setup()
       mockedApi.createBooking.mockResolvedValue(

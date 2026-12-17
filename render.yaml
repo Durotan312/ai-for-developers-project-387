@@ -1,0 +1,9 @@
+# Blueprint для Render: один веб-сервис из Dockerfile в корне репозитория.
+services:
+  - type: web
+    name: call-calendar-386
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true

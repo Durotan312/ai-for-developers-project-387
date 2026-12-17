@@ -1,0 +1,42 @@
+[tools]
+node = "22.23.5"
+
+[tasks.install]
+description = "Установить зависимости"
+run = "npm ci"
+
+[tasks."dev:backend"]
+description = "Запустить бекенд на http://localhost:3000"
+run = "npm run dev:backend"
+
+[tasks."dev:frontend"]
+description = "Запустить фронтенд на http://localhost:5173"
+run = "npm run dev:frontend"
+
+[tasks.build]
+description = "Собрать бекенд и фронтенд"
+run = "npm run build"
+
+[tasks.generate]
+description = "Сгенерировать OpenAPI из TypeSpec и клиентский SDK из OpenAPI"
+run = "npm run generate"
+
+[tasks.lint]
+description = "Линтер (oxlint)"
+run = "npm run lint"
+
+[tasks.typecheck]
+description = "Проверка типов"
+run = "npm run typecheck"
+
+[tasks.test]
+description = "Тесты (Vitest)"
+run = "npm run test"
+
+[tasks."test:e2e"]
+description = "Браузерный сценарий Playwright с настоящим сервером"
+run = "npm run test:e2e"
+
+[tasks.check]
+description = "Все проверки: генерация без расхождений, линтер, типы, тесты, браузерный сценарий"
+run = "npm run check"

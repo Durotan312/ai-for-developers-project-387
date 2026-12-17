@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - '**'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v4
+
+      - name: Install dependencies
+        run: mise run install
+
+      - name: Run checks
+        run: mise run check
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t call-calendar .
+
+      - name: Start container and check it answers
+        run: |
+          docker run -d --name call-calendar -e PORT=8080 -p 8080:8080 call-calendar
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/api/health; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/health
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:8080/book | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:8080/owner | grep -q '<div id="root">'
+
+      - name: Show container logs
+        if: always()
+        run: docker logs call-calendar

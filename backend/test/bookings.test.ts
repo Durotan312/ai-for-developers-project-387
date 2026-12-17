@@ -313,6 +313,23 @@ describe('тема разговора', () => {
     expect(await freeStarts(app, 'intro')).toContain(startAt)
   })
 
+  it.each([
+    ['null', null],
+    ['число', 42],
+    ['объект', { text: 'тема' }],
+  ])('отклоняет нестроковую тему (%s) ошибкой у поля topic и не создаёт запись', async (_name, topic) => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, topic)
+
+    expect(response.statusCode).toBe(400)
+    expectMatchesContract('post', '/api/bookings', 400, response.json())
+    expect(response.json()).toMatchObject({ code: 'validation_error' })
+    expect(response.json().fields.topic).toEqual(expect.any(String))
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.json()).toEqual([])
+  })
+
   it('отклоняет занятое время с темой и не добавляет запись', async () => {
     const app = await createAppWithTypes()
     await book(app, 'intro', startAt)

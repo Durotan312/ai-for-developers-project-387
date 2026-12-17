@@ -90,7 +90,7 @@ export function parseBookingInput(body: unknown): BookingInput {
   }
 
   let topic: string | undefined
-  if (input.topic !== undefined && input.topic !== null) {
+  if (input.topic !== undefined) {
     if (typeof input.topic !== 'string') {
       fields.topic = 'Тема разговора должна быть строкой.'
     } else {

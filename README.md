@@ -36,7 +36,11 @@
 | --- | --- |
 | `.github/workflows/opencode.yml` | `.github/workflows/claude.yml` |
 | `.github/workflows/opencode-triage.yml` | `.github/workflows/claude-triage.yml` |
+| `.github/workflows/opencode-review.yml` | `.github/workflows/claude-review.yml` |
+| правила `permissions` ревьюера в `OPENCODE_CONFIG_CONTENT` | список `--allowedTools` ревьюера: только чтение и команды `gh`/`git` на чтение |
 | `.github/workflows/claude-triage.yml` | Новое issue владельца репозитория без метки готового тикета | `sonnet` (Claude Sonnet) | Предварительно разбирает обращение по скиллу triage: сверяет с приложением и открытыми задачами, ставит метки, задаёт вопросы. Код не меняет | Комментарий агента в issue, прогон `claude-triage` на вкладке Actions |
+| `.github/workflows/claude-review.yml` | Новый или обновлённый pull request владельца из ветки этого репозитория | `sonnet` (Claude Sonnet) | Независимое авторевью: сверяет diff со спецификацией, согласованием и критериями из `REVIEW.md`, читает результаты CI. Код не меняет | Комментарий «Авторевью версии …» в PR, прогон `claude-review` на вкладке Actions |
+| `.github/workflows/pr-browser-check.yml` | Новый или обновлённый pull request | без модели | Собирает приложение из точного head SHA и проходит браузерные сценарии Playwright с настоящим сервером | Артефакт `browser-check-<SHA>` в прогоне: `result.txt`, `sha.txt`, трассировка Playwright |
 | `npm install --global @opencode/cli@2.5.1` | `npm install --global @anthropic-ai/claude-code@2.1.351` |
 | `opencode run --standalone --auto --archived` | `claude --print --permission-mode acceptEdits --allowedTools …` |
 | секрет `OPENCODE_API_KEY` | секрет `CLAUDE_CODE_OAUTH_TOKEN` |
@@ -59,9 +63,18 @@
 - Скиллы набора mattpocock/skills агент берёт из `.claude/skills/`, настройки трекера из `docs/agents/`, правила проекта из `AGENTS.md`.
 - Права задания: `contents: read`, `issues: write`, `pull-requests: write`. Комментарии и issue идут через `GITHUB_TOKEN`, ветки и PR через `AGENT_GITHUB_TOKEN`.
 - Файловые инструменты агента правят только файлы репозитория. Оболочку это не ограничивает, поэтому изоляцией от файловой системы раннера такой режим не служит. Вопросы и выход в интернет агенту запрещены.
-- Задание по команде ограничено 20 минутами, автотриаж 10 минутами. На одно issue или PR одновременно работает один запуск.
+- Задание по команде ограничено 40 минутами, автотриаж 10 минутами, авторевью 20 минутами. Новое авторевью отменяет устаревшее для того же PR. На одно issue или PR одновременно работает один запуск.
 - Автотриаж пропускает тикеты с метками `ready-for-agent`, `ready-for-human` и `wayfinder:map`: их готовят скиллы. Спецификации и тикеты агент публикует через `GITHUB_TOKEN`, такие issue воркфлоу не запускают.
 - Путь доработки: обращение → разбор → `to-spec` → `to-tickets` → согласование человеком в исходном обращении → `implement-spec`. Пример: обращение [#3](https://github.com/Durotan312/ai-for-developers-project-387/issues/3), спецификация [#4](https://github.com/Durotan312/ai-for-developers-project-387/issues/4), тикеты #5–#7.
+
+### Pull request, ревью и предел запусков
+
+- PR открывает агент по скиллу `implement-spec` и заполняет шаблон `.github/pull_request_template.md`: связанные задачи, проверки, риск, откат.
+- Авторевью идёт отдельным запуском на событии `pull_request` и не продолжает сессию реализации. Задание ревьюера имеет только права чтения, текст ревью публикует отдельное задание без модели. Критерии ревьюер берёт из `REVIEW.md` основной ветки.
+- Замечания агенту передаёт человек: общий комментарий в PR или комментарий к строке diff с командой `/oc`. Комментарий авторевью сам правку не запускает.
+- Предел: 4 запроса человека к агенту на один PR. Задание `gate` считает запуски воркфлоу `claude` по этому PR в истории Actions до вызова модели, перезапуски через Re-run тоже идут в счёт. Токен агента не имеет права Actions и историю изменить не может. После исчерпания модель не вызывается, задание `report` публикует причину `limit_exhausted`, последний SHA и ссылку на логи. Другие причины остановки: `timeout`, `infra`, `agent_failed`. У нового PR бюджет новый.
+- Перед мержем человек сверяет SHA в артефакте `browser-check-<SHA>` с текущим head PR, смотрит статусы CI и авторевью и фиксирует решение комментарием. Мержит человек.
+- После мержа release-please создаёт или обновляет release-PR с changelog и версией.
 
 Секреты в **Settings → Secrets and variables → Actions**:
 

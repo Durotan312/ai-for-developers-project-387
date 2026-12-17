@@ -12,7 +12,7 @@
 - `Dockerfile` — один образ: сборка бекенда и фронтенда, запуск одним контейнером на порту из `PORT`.
 - `render.yaml` и `.mcp.json` — деплой на Render и подключение его MCP-сервера. Ключ берётся из переменной окружения `RENDER_API_KEY`, в репозиторий секреты не попадают.
 - Корень — npm workspaces, версии инструментов и задачи в `mise.toml`.
-- `.github/workflows/claude.yml` — агент Claude Code в GitHub Actions, отвечает на команды `/oc` и `/claude`. `.github/workflows/claude-triage.yml` — автотриаж новых обращений. Описание в разделе «Агенты в GitHub» файла `README.md`.
+- `.github/workflows/claude.yml` — агент Claude Code в GitHub Actions, отвечает на команды `/oc` и `/claude`. `.github/workflows/claude-triage.yml` — автотриаж новых обращений. `.github/workflows/claude-review.yml` — независимое авторевью PR по критериям из `REVIEW.md`. `.github/workflows/pr-browser-check.yml` — браузерная проверка версии PR. Описание в разделе «Агенты в GitHub» файла `README.md`.
 
 ## Команды
 
@@ -33,6 +33,7 @@
 - Перед коммитом `mise run check` должен проходить.
 - Сообщения коммитов по Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`.
 - Коммит реализации ссылается на тикет, который он закрывает: `feat: запись на свободный слот (#15)`.
+- Pull request заполняет все разделы `.github/pull_request_template.md`: связанные задачи, проверки, риск, откат. Критерии ревью лежат в `REVIEW.md`.
 - Версию в `package.json`, `.release-please-manifest.json` и `CHANGELOG.md` ведёт release-please по Conventional Commits. Руками их не править.
 - Design First: сначала правка `api/main.tsp`, затем `mise run generate`, затем код сервера и интерфейса.
 - `api/openapi/` и `frontend/src/api/generated/` генерируются. Руками их не править.

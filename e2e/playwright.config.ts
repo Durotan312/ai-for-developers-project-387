@@ -15,7 +15,8 @@ export default defineConfig({
     // Установленный Chrome: не нужно скачивать браузеры Playwright ни локально, ни в CI.
     channel: 'chrome',
     locale: 'ru-RU',
-    trace: 'retain-on-failure',
+    // Для проверки версии PR трассировка пишется и при успешном прогоне.
+    trace: process.env.E2E_TRACE === 'on' ? 'on' : 'retain-on-failure',
   },
   webServer: {
     // Настоящий сервер с собранным интерфейсом, без подмены ответов API.

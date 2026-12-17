@@ -59,6 +59,11 @@ export function BookingsSection() {
                   {formatDay(dayKey(booking.startAt))}, {formatTime(booking.startAt)}–{formatTime(booking.endAt)}
                 </Text>
                 <Text size="sm">{booking.eventTypeTitle}</Text>
+                {booking.topic && (
+                  <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+                    Тема разговора: {booking.topic}
+                  </Text>
+                )}
               </Stack>
               <Stack gap={4} align="flex-end">
                 <Text size="sm">{booking.guestName}</Text>

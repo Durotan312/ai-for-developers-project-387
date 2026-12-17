@@ -19,5 +19,7 @@ export interface Booking extends Interval {
   eventTypeTitle: string
   guestName: string
   guestEmail: string
+  /** Тема разговора; отсутствует, если гость её не указал. */
+  topic?: string
   createdAt: Date
 }

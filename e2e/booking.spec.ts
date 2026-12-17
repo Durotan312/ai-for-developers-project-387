@@ -38,11 +38,14 @@ test('владелец создаёт тип встречи, гость запи
   const bookingForm = page.getByRole('form', { name: 'Данные для записи' })
   await bookingForm.getByLabel('Имя').fill('Айгерим')
   await bookingForm.getByLabel('Email').fill('aigerim@example.com')
+  await bookingForm.getByLabel('Тема разговора').fill('Обсудить найм\nи бюджет')
   await bookingForm.getByRole('button', { name: `Записаться на ${slotTime}` }).click()
   const confirmation = page.getByRole('status')
   await expect(confirmation).toContainText('Вы записаны')
   await expect(confirmation).toContainText('Демо продукта')
   await expect(confirmation).toContainText('09:00–09:45')
+  await expect(confirmation).toContainText('Тема разговора: Обсудить найм')
+  await expect(confirmation).toContainText('и бюджет')
 
   // Второй гость пытается занять то же время и видит понятное сообщение о конфликте.
   const secondForm = secondPage.getByRole('form', { name: 'Данные для записи' })
@@ -71,4 +74,6 @@ test('владелец создаёт тип встречи, гость запи
   await expect(bookings.first()).toContainText('Демо продукта')
   await expect(bookings.first()).toContainText('Айгерим')
   await expect(bookings.first()).toContainText('aigerim@example.com')
+  await expect(bookings.first()).toContainText('Тема разговора: Обсудить найм')
+  await expect(bookings.first()).toContainText('и бюджет')
 })

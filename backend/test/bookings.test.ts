@@ -230,3 +230,130 @@ describe('GET /api/bookings', () => {
     expect((response.json() as { guestName: string }[]).map((booking) => booking.guestName)).toEqual(['Данияр'])
   })
 })
+
+describe('тема разговора', () => {
+  const startAt = almaty('2026-12-17', '10:00')
+
+  function bookWithTopic(app: FastifyInstance, topic: unknown, at = startAt) {
+    return app.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: { eventTypeId: 'intro', startAt: at, guestName: 'Айгерим', guestEmail: 'guest@example.com', topic },
+    })
+  }
+
+  it('сохраняет тему и возвращает её в ответе и в списке записей', async () => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, 'Обсудить найм')
+
+    expect(response.statusCode).toBe(201)
+    expectMatchesContract('post', '/api/bookings', 201, response.json())
+    expect(response.json()).toMatchObject({ topic: 'Обсудить найм' })
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expectMatchesContract('get', '/api/bookings', 200, list.json())
+    expect(list.json()).toMatchObject([{ topic: 'Обсудить найм' }])
+  })
+
+  it('возвращает переносы строк внутри темы без изменений', async () => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, 'Первая строка\n\nВторая строка')
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().topic).toBe('Первая строка\n\nВторая строка')
+  })
+
+  it('обрезает пробелы по краям', async () => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, '  текст \n')
+
+    expect(response.json().topic).toBe('текст')
+  })
+
+  it('принимает тему ровно из 500 символов, в том числе с пробелами по краям', async () => {
+    const app = await createAppWithTypes()
+
+    const exact = await bookWithTopic(app, 'я'.repeat(500))
+    const padded = await bookWithTopic(app, `  ${'я'.repeat(500)}  `, almaty('2026-12-17', '11:00'))
+
+    expect(exact.statusCode).toBe(201)
+    expect(padded.statusCode).toBe(201)
+    expect(padded.json().topic).toBe('я'.repeat(500))
+  })
+
+  it('считает длину темы в символах, а не в единицах UTF-16: 500 эмодзи принимается, 501 отклоняется', async () => {
+    const app = await createAppWithTypes()
+
+    const accepted = await bookWithTopic(app, '😀'.repeat(500))
+    const rejected = await bookWithTopic(app, '😀'.repeat(501), almaty('2026-12-17', '11:00'))
+
+    expect(accepted.statusCode).toBe(201)
+    expect(accepted.json().topic).toBe('😀'.repeat(500))
+    expect(rejected.statusCode).toBe(400)
+    expectMatchesContract('post', '/api/bookings', 400, rejected.json())
+    expect(rejected.json()).toMatchObject({ code: 'validation_error' })
+    expect(rejected.json().fields.topic).toEqual(expect.any(String))
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.json()).toHaveLength(1)
+  })
+
+  it('отклоняет тему из 501 символа ошибкой у поля и не создаёт запись', async () => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, 'я'.repeat(501))
+
+    expect(response.statusCode).toBe(400)
+    expectMatchesContract('post', '/api/bookings', 400, response.json())
+    expect(response.json()).toMatchObject({ code: 'validation_error' })
+    expect(response.json().fields.topic).toEqual(expect.any(String))
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.json()).toEqual([])
+    expect(await freeStarts(app, 'intro')).toContain(startAt)
+  })
+
+  it.each([
+    ['null', null],
+    ['число', 42],
+    ['объект', { text: 'тема' }],
+  ])('отклоняет нестроковую тему (%s) ошибкой у поля topic и не создаёт запись', async (_name, topic) => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, topic)
+
+    expect(response.statusCode).toBe(400)
+    expectMatchesContract('post', '/api/bookings', 400, response.json())
+    expect(response.json()).toMatchObject({ code: 'validation_error' })
+    expect(response.json().fields.topic).toEqual(expect.any(String))
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.json()).toEqual([])
+  })
+
+  it('отклоняет занятое время с темой и не добавляет запись', async () => {
+    const app = await createAppWithTypes()
+    await book(app, 'intro', startAt)
+
+    const response = await bookWithTopic(app, 'Обсудить найм')
+
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toMatchObject({ code: 'slot_taken' })
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.json()).toHaveLength(1)
+    expect(list.json()[0]).not.toHaveProperty('topic')
+  })
+
+  it.each([
+    ['поле не передано', undefined],
+    ['пустая строка', ''],
+    ['одни пробелы', ' \n\t '],
+  ])('записывает без темы, если %s', async (_name, topic) => {
+    const app = await createAppWithTypes()
+
+    const response = await bookWithTopic(app, topic)
+
+    expect(response.statusCode).toBe(201)
+    expectMatchesContract('post', '/api/bookings', 201, response.json())
+    expect(response.json()).not.toHaveProperty('topic')
+  })
+})

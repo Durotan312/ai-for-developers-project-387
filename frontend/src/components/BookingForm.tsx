@@ -1,4 +1,4 @@
-import { Alert, Button, Stack, TextInput } from '@mantine/core'
+import { Alert, Button, Stack, Textarea, TextInput } from '@mantine/core'
 import { type FormEvent, useState } from 'react'
 import { type Booking, createBooking, type EventType, type Slot } from '../api/generated'
 import { formatTime } from '../lib/time.ts'
@@ -14,6 +14,7 @@ interface BookingFormProps {
 export function BookingForm({ eventType, slot, onBooked, onSlotLost }: BookingFormProps) {
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [topic, setTopic] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -31,6 +32,7 @@ export function BookingForm({ eventType, slot, onBooked, onSlotLost }: BookingFo
           startAt: slot.startAt,
           guestName: guestName.trim(),
           guestEmail: guestEmail.trim(),
+          ...(topic.trim() !== '' && { topic }),
         },
       })
 
@@ -71,6 +73,15 @@ export function BookingForm({ eventType, slot, onBooked, onSlotLost }: BookingFo
           error={fieldErrors.guestEmail}
           autoComplete="email"
           required
+        />
+        <Textarea
+          label="Тема разговора"
+          description="Необязательно. Коротко: что хотите обсудить, до 500 символов."
+          value={topic}
+          onChange={(event) => setTopic(event.currentTarget.value)}
+          error={fieldErrors.topic}
+          autosize
+          minRows={3}
         />
         {formError && (
           <Alert color="red" role="alert">

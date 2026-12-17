@@ -35,6 +35,10 @@ export type Booking = {
     endAt: string;
     guestName: string;
     guestEmail: string;
+    /**
+     * Тема разговора: что гость хочет обсудить. Отсутствует, если гость её не указал.
+     */
+    topic?: string;
     createdAt: string;
 };
 
@@ -49,6 +53,10 @@ export type CreateBookingRequest = {
     startAt: string;
     guestName: string;
     guestEmail: string;
+    /**
+     * Тема разговора, необязательная. Пробелы по краям обрезаются, пустой текст означает отсутствие темы. Лимит 500 символов (кодовых точек) относится к тексту после обрезки пробелов.
+     */
+    topic?: string;
 };
 
 /**

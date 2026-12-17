@@ -97,6 +97,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       endAt: new Date(input.startAt.getTime() + eventType.durationMinutes * 60_000),
       guestName: input.guestName,
       guestEmail: input.guestEmail,
+      ...(input.topic !== undefined && { topic: input.topic }),
       createdAt: current,
     }
 

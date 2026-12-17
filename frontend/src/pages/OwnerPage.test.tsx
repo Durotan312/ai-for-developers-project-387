@@ -106,6 +106,7 @@ describe('страница владельца', () => {
           endAt: '2026-12-17T05:30:00.000Z',
           guestName: 'Айгерим',
           guestEmail: 'aigerim@example.com',
+          topic: 'Обсудить найм\nи бюджет',
           createdAt: '2026-12-17T02:00:00.000Z',
         },
         {
@@ -129,6 +130,9 @@ describe('страница владельца', () => {
     expect(items[0]).toHaveTextContent('Знакомство')
     expect(items[0]).toHaveTextContent('Айгерим')
     expect(items[0]).toHaveTextContent('aigerim@example.com')
+    expect(items[0]).toHaveTextContent('Тема разговора: Обсудить найм')
+    expect(items[0]).toHaveTextContent('и бюджет')
+    expect(items[1]).not.toHaveTextContent('Тема разговора')
     expect(items[1]).toHaveTextContent('пт, 18 декабря, 15:00–16:00')
     expect(items[1]).toHaveTextContent('Консультация')
   })

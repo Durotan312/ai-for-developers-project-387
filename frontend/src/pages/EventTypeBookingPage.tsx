@@ -104,6 +104,11 @@ export function EventTypeBookingPage() {
               <Text size="sm" c="dimmed">
                 Запись оформлена на {booking.guestName}, {booking.guestEmail}.
               </Text>
+              {booking.topic && (
+                <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+                  Тема разговора: {booking.topic}
+                </Text>
+              )}
             </Stack>
           </Alert>
         )}

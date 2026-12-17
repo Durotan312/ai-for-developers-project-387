@@ -216,6 +216,9 @@ components:
         guestEmail:
           type: string
           format: email
+        topic:
+          type: string
+          description: 'Тема разговора: что гость хочет обсудить. Отсутствует, если гость её не указал.'
         createdAt:
           type: string
           format: date-time
@@ -241,6 +244,10 @@ components:
         guestEmail:
           type: string
           format: email
+        topic:
+          type: string
+          maxLength: 500
+          description: Тема разговора, необязательная. Пробелы по краям обрезаются, пустой текст означает отсутствие темы. Лимит 500 символов (кодовых точек) относится к тексту после обрезки пробелов.
       description: Данные гостя для создания записи. Конец записи сервер считает по длительности типа встречи.
     ErrorCode:
       type: string

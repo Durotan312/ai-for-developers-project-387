@@ -88,7 +88,7 @@ jobs:
           PROMPT
             cat "$RUNNER_TEMP/REVIEW.md"
           } | timeout -k 10s 780s claude --print --model sonnet --permission-mode default \
-            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh issue view:*),Bash(gh run view:*),Bash(gh api repos/:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)" \
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh issue view:*),Bash(gh run view:*),Bash(gh api:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)" \
             --disallowedTools "AskUserQuestion,WebFetch,WebSearch,Edit,Write,NotebookEdit,Task" \
             > "$RUNNER_TEMP/review.md"
           test -s "$RUNNER_TEMP/review.md"

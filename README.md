@@ -26,6 +26,46 @@
 
 Словарь (`GLOSSARY.md`) и решения (`docs/adr/`) перенесены вместе с кодом. Новые задачи, спецификации и тикеты ведутся в [Issues этого репозитория](https://github.com/Durotan312/ai-for-developers-project-387/issues).
 
+## Агенты в GitHub
+
+Разработку в репозитории ведёт агент [Claude Code](https://claude.com/product/claude-code), который запускается в GitHub Actions.
+
+Отличие от курса: в уроках в Actions работает OpenCode CLI, здесь настроен другой агент с теми же сценариями. Первый проект собирался в Claude Code, скиллы и настройки уже лежат в репозитории под него, поэтому в Actions работает тот же агент. Соответствие такое:
+
+| В курсе (OpenCode) | Здесь (Claude Code) |
+| --- | --- |
+| `.github/workflows/opencode.yml` | `.github/workflows/claude.yml` |
+| `npm install --global @opencode/cli@2.5.1` | `npm install --global @anthropic-ai/claude-code@2.1.351` |
+| `opencode run --standalone --auto --archived` | `claude --print --permission-mode acceptEdits --allowedTools …` |
+| секрет `OPENCODE_API_KEY` | секрет `CLAUDE_CODE_OAUTH_TOKEN` |
+| скиллы ставятся на раннер в `~/.agents/skills` | скиллы лежат в репозитории в `.claude/skills/` |
+| `external_directory: deny` в `opencode.json` | режим `acceptEdits`: файловые инструменты правят только файлы репозитория |
+| запрет `question` в `OPENCODE_CONFIG_CONTENT` | `--disallowedTools AskUserQuestion` |
+| команды `/oc` и `/opencode` | команды `/oc` и `/claude` |
+
+| Файл | Событие | Модель | Что делает агент | Где смотреть результат |
+| --- | --- | --- | --- | --- |
+| `.github/workflows/claude.yml` | Новый комментарий с командой в issue, pull request или к строке diff | `sonnet` (Claude Sonnet) | Выполняет задачу из комментария: отвечает, запускает названный скилл, правит ветку PR или открывает новый PR | Комментарий агента в том же issue или PR, прогон `claude` на вкладке Actions |
+
+Команды вызова: `/oc` и `/claude`. Команда пишется в начале комментария или после пробела, например `/oc explain this issue` или `/oc запусти скилл to-spec по обсуждению этого issue`.
+
+Кто может вызвать агента: только владелец репозитория. Комментарии других людей и ботов завершают задание до шагов с секретами, правки комментариев агента не запускают (`types: [created]`).
+
+Как устроен запуск:
+
+- Claude Code CLI ставится закреплённой версией и вызывается в режиме `--print`, без диалога.
+- Скиллы набора mattpocock/skills агент берёт из `.claude/skills/`, настройки трекера из `docs/agents/`, правила проекта из `AGENTS.md`.
+- Права задания: `contents: read`, `issues: write`, `pull-requests: write`. Комментарии и issue идут через `GITHUB_TOKEN`, ветки и PR через `AGENT_GITHUB_TOKEN`.
+- Файловые инструменты агента правят только файлы репозитория. Оболочку это не ограничивает, поэтому изоляцией от файловой системы раннера такой режим не служит. Вопросы и выход в интернет агенту запрещены.
+- Задание ограничено 20 минутами. На одно issue или PR одновременно работает один запуск.
+
+Секреты в **Settings → Secrets and variables → Actions**:
+
+- `CLAUDE_CODE_OAUTH_TOKEN` — токен подписки Claude, его выпускает команда `claude setup-token`.
+- `AGENT_GITHUB_TOKEN` — fine-grained personal access token с доступом только к этому репозиторию и правами Contents и Pull requests на чтение и запись.
+
+Остановить агента: Cancel workflow на странице прогона, Disable workflow в списке воркфлоу на вкладке Actions. Токен подписки отзывается в настройках аккаунта Claude.
+
 ## Сценарий
 
 Сервис «Запись на звонок» — упрощённый аналог Cal.com. В приложении один заранее заданный владелец календаря и гости без регистрации.

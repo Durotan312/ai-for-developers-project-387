@@ -95,7 +95,7 @@ export function parseBookingInput(body: unknown): BookingInput {
       fields.topic = 'Тема разговора должна быть строкой.'
     } else {
       topic = input.topic.trim()
-      if (topic.length > TOPIC_MAX) {
+      if ([...topic].length > TOPIC_MAX) {
         fields.topic = `Тема разговора не длиннее ${TOPIC_MAX} символов.`
       } else if (topic.length === 0) {
         topic = undefined

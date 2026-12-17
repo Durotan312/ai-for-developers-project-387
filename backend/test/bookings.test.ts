@@ -283,6 +283,22 @@ describe('тема разговора', () => {
     expect(padded.json().topic).toBe('я'.repeat(500))
   })
 
+  it('считает длину темы в символах, а не в единицах UTF-16: 500 эмодзи принимается, 501 отклоняется', async () => {
+    const app = await createAppWithTypes()
+
+    const accepted = await bookWithTopic(app, '😀'.repeat(500))
+    const rejected = await bookWithTopic(app, '😀'.repeat(501), almaty('2026-12-17', '11:00'))
+
+    expect(accepted.statusCode).toBe(201)
+    expect(accepted.json().topic).toBe('😀'.repeat(500))
+    expect(rejected.statusCode).toBe(400)
+    expectMatchesContract('post', '/api/bookings', 400, rejected.json())
+    expect(rejected.json()).toMatchObject({ code: 'validation_error' })
+    expect(rejected.json().fields.topic).toEqual(expect.any(String))
+    const list = await app.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.json()).toHaveLength(1)
+  })
+
   it('отклоняет тему из 501 символа ошибкой у поля и не создаёт запись', async () => {
     const app = await createAppWithTypes()
 

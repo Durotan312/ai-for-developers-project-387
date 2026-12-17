@@ -32,7 +32,7 @@ export function BookingForm({ eventType, slot, onBooked, onSlotLost }: BookingFo
           startAt: slot.startAt,
           guestName: guestName.trim(),
           guestEmail: guestEmail.trim(),
-          topic: topic.trim() === '' ? undefined : topic,
+          ...(topic.trim() !== '' && { topic }),
         },
       })
 

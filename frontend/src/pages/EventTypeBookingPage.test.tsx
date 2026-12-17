@@ -186,7 +186,9 @@ describe('страница записи: выбор слота', () => {
       await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
 
       const confirmation = await screen.findByRole('status')
-      expect(mockedApi.createBooking.mock.calls[0]?.[0]?.body).not.toHaveProperty('topic', expect.any(String))
+      const body = mockedApi.createBooking.mock.calls[0]?.[0]?.body
+      expect(body).toBeDefined()
+      expect(Object.keys(body ?? {})).not.toContain('topic')
       expect(confirmation).not.toHaveTextContent('Тема разговора')
     })
 

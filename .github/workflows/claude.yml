@@ -1,6 +1,7 @@
-name: opencode
+name: claude
 
-# Агент отвечает на команды /oc и /opencode в комментариях issue и pull request.
+# Агент Claude Code отвечает на команды /oc и /claude в комментариях issue и
+# pull request. В курсе тот же сценарий описан для OpenCode (opencode.yml).
 # Запустить его может только владелец репозитория. Остальные комментарии и
 # комментарии ботов завершают задание до шагов с секретами.
 on:
@@ -12,18 +13,18 @@ on:
 permissions: {}
 
 concurrency:
-  group: opencode-${{ github.event.issue.number || github.event.pull_request.number }}
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  opencode:
+  claude:
     if: |
       github.event.comment.user.login == github.repository_owner &&
       github.event.comment.user.type != 'Bot' &&
       (contains(github.event.comment.body, ' /oc') ||
        startsWith(github.event.comment.body, '/oc') ||
-       contains(github.event.comment.body, ' /opencode') ||
-       startsWith(github.event.comment.body, '/opencode'))
+       contains(github.event.comment.body, ' /claude') ||
+       startsWith(github.event.comment.body, '/claude'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -43,35 +44,37 @@ jobs:
           node-version: 24.x
 
       # CLI агента это инструмент раннера, а не зависимость приложения,
-      # поэтому он ставится глобально с закреплённой версией.
-      - name: Install OpenCode
+      # поэтому он ставится глобально с закреплённой версией. Скиллы первого
+      # проекта (to-spec, to-tickets, implement-spec и другие) лежат в
+      # репозитории в .claude/skills, отдельно ставить их не нужно.
+      - name: Install Claude Code
         timeout-minutes: 3
-        run: npm install --global @opencode/cli@2.5.1
-
-      # Скиллы первого проекта (to-spec, to-tickets, implement-spec и другие)
-      # попадают в ~/.agents/skills, откуда OpenCode загружает их по имени.
-      - name: Install skills
-        timeout-minutes: 3
-        run: npx --yes skills@latest add mattpocock/skills --skill '*' --agent opencode --global --yes
+        run: npm install --global @anthropic-ai/claude-code@2.1.351
 
       - name: Configure git author
         run: |
-          git config --global user.name "opencode-agent"
-          git config --global user.email "opencode-agent@users.noreply.github.com"
+          git config --global user.name "claude-agent"
+          git config --global user.email "claude-agent@users.noreply.github.com"
 
-      - name: Run OpenCode
+      - name: Run Claude Code
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Комментарии и issue идут через GITHUB_TOKEN: события от него не
           # запускают воркфлоу, и ответ агента с /oc не вызывает агента снова.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
           NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           COMMENT_BODY: ${{ github.event.comment.body }}
-          # На раннере некому ответить на вопрос агента.
-          OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
+        # Режим acceptEdits разрешает файловым инструментам правки только
+        # внутри репозитория. Оболочка разрешена списком --allowedTools.
+        # Вопросы запрещены: на раннере некому ответить.
         run: |
-          timeout -k 10s 900s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
+          timeout -k 10s 900s claude --print \
+            --model sonnet \
+            --permission-mode acceptEdits \
+            --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Skill,TodoWrite,Task" \
+            --disallowedTools "AskUserQuestion,WebFetch,WebSearch" \
+            "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
             Read AGENTS.md first, then docs/agents/ for the issue tracker, triage labels and domain docs.

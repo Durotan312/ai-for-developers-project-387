@@ -76,7 +76,8 @@ jobs:
           A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
           Read AGENTS.md first, then docs/agents/ for the issue tracker, triage labels and domain docs.
           Read the discussion with gh issue view $NUMBER --comments.
-          When the comment names a skill (to-spec, to-tickets, implement-spec and others), load that skill and follow it.
+          When the comment names a skill (to-spec, to-tickets, implement-spec and others), the human invokes it explicitly:
+          read .claude/skills/<name>/SKILL.md and follow it.
           Nobody can answer questions during this run: take decisions from the discussion, and if one is missing, ask in your answer and stop.
           For a pull request run gh pr checkout $NUMBER first, then commit to its branch and run git push.
           For other code changes create a branch, commit, run git push and open

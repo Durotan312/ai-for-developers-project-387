@@ -50,7 +50,8 @@ jobs:
         # разрешённых только чтение и оболочка для gh.
         run: |
           cat <<PROMPT | claude --print --model sonnet --permission-mode default --allowedTools "Bash,Read,Glob,Grep,Skill" --disallowedTools "AskUserQuestion,WebFetch,WebSearch,Edit,Write"
-          Triage issue #$ISSUE_NUMBER in $GITHUB_REPOSITORY. Use the triage skill.
+          Triage issue #$ISSUE_NUMBER in $GITHUB_REPOSITORY.
+          The repository owner invokes the triage skill with this run: read .claude/skills/triage/SKILL.md and follow it for this one issue.
           Read AGENTS.md and docs/agents/, then read the issue with gh issue view $ISSUE_NUMBER --comments.
           Check what the application already does and whether an open issue already covers the request.
           Recommend a category and the next step, list unanswered questions and link related issues.
